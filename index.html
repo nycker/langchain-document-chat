@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Library Guide — Document Chat</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      --background: #fefefe;
+      --sidebar: #f5f5f8;
+      --panel: #f8f8fb;
+      --line: #e6e4ec;
+      --ink: #22202a;
+      --muted: #676373;
+      --accent: #6741ad;
+      --lavender: #ede5fa;
+      --width: 43rem;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    body { margin: 0; background: var(--background); color: var(--ink); }
+    button, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .48; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .shell {
+      height: 100dvh;
+      display: grid;
+      grid-template-columns: clamp(10.5rem, 21vw, 15.25rem) minmax(0, 1fr) clamp(13rem, 24vw, 19rem);
+      background: var(--background);
+    }
+    .sidebar, .inspector { min-width: 0; min-height: 0; }
+    .sidebar {
+      display: flex; flex-direction: column;
+      background: var(--sidebar); border-right: 1px solid var(--line); padding: 1rem .75rem .7rem;
+    }
+    .brand, .mobile-brand { display: flex; align-items: center; gap: .55rem; font-weight: 680; }
+    .brand { padding: 0 .25rem; font-size: .95rem; letter-spacing: -.025em; }
+    .mark {
+      display: inline-grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 42% 42% 42% 27%;
+      color: #fff; background: linear-gradient(145deg, #9f76e2, #6b46b5); box-shadow: inset 0 0 0 1px #6841aa44;
+    }
+    .mark i { display: block; width: .9rem; height: .55rem; border: 1.5px solid currentColor; border-radius: 3px; transform: rotate(-28deg); }
+    .mark i::after { content: ""; display: block; width: .9rem; height: .55rem; border: 1.5px solid currentColor; border-radius: 3px; transform: translate(2px, -5px); }
+    .action, .side-link {
+      display: flex; align-items: center; gap: .55rem; padding: .55rem .6rem; border-radius: .62rem;
+      color: var(--ink); text-decoration: none;
+    }
+    .action { margin-top: 1.2rem; border: 1px solid #dedbe6; background: #fff; font-weight: 600; }
+    .side-link { color: var(--muted); }
+    .action:hover:enabled, .side-link:hover { background: #ebe8f0; color: var(--ink); }
+    .thread-list { margin-top: 1.35rem; min-height: 0; overflow-y: auto; }
+    .thread-list h2 { margin: 0 0 .45rem; }
+    .thread-list button { width: 100%; background: transparent; border: 0; text-align: left; font-size: .78rem; }
+    .thread-list button[aria-current="true"] { background: var(--lavender); color: #50308b; }
+    .thread-list button .thread-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .thread-dot { flex: none; width: .58rem; height: .58rem; border-radius: 45% 45% 45% 25%; background: #9871cf; }
+    .thread-list button:nth-child(3n + 2) .thread-dot { background: #3e92b1; }
+    .thread-list button:nth-child(3n + 3) .thread-dot { background: #439579; }
+    .sidebar-footer { margin-top: auto; padding-top: .75rem; }
+    .workspace { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
+    .topbar, .inspector-header {
+      display: flex; align-items: center; justify-content: space-between; gap: .65rem;
+      min-height: 3.5rem; padding: .65rem clamp(.85rem, 1.7vw, 1.4rem); border-bottom: 1px solid var(--line);
+    }
+    .topbar-title, .composer-actions { display: flex; align-items: center; justify-content: space-between; gap: .625rem; min-width: 0; }
+    .mobile-action { display: none; margin: 0; }
+    .topbar .mark { width: 1.55rem; height: 1.55rem; }
+    .scope {
+      display: flex; align-items: center; gap: .36rem; font-size: .7rem; max-width: 50%; border-radius: 999px;
+      border: 1px solid #e6def2; padding: .25rem .56rem; white-space: nowrap; color: #5b4283; background: #f6f0fc;
+    }
+    .scope-dot { color: #8f62cb; font-size: .55rem; }
+    .scroll { min-height: 0; overflow-y: auto; overflow-x: hidden; }
+    .chat-width { width: min(var(--width), calc(100% - 2rem)); margin-inline: auto; }
+    .welcome { min-height: 100%; display: grid; align-items: center; padding-block: 1.75rem; }
+    .hero-mark { width: 3.6rem; height: 3.6rem; box-shadow: 0 10px 24px #7450bd24; }
+    .hero-mark i, .hero-mark i::after { width: 1.32rem; height: .78rem; }
+    .hero h1 { margin: 1rem 0 .45rem; font-size: clamp(1.8rem, 3.5vw, 2.85rem); font-weight: 680; line-height: 1.09; letter-spacing: -.055em; }
+    .hero p { margin: 0; }
+    .muted { color: var(--muted); }
+    .prompts { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: 1.25rem; }
+    .prompt { color: #513875; min-height: 2.2rem; padding: .35rem .6rem; background: #faf7fe; border: 1px solid #e8def4; border-radius: .65rem; }
+    .prompt:hover { background: var(--lavender); }
+    .prompt-icon { color: var(--accent); margin-right: .2rem; }
+    .transcript { padding-block: 1.7rem 1rem; }
+    .turn + .turn { margin-top: 1.45rem; }
+    .user-note {
+      width: fit-content; max-width: min(90%, 34rem); margin-left: auto; padding: .55rem .78rem;
+      color: #fff; background: #25222d; border-radius: .95rem .95rem .28rem .95rem;
+    }
+    .message-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+    .reply { display: flex; align-items: flex-start; gap: .55rem; margin-top: .95rem; }
+    .reply-body { flex: 1; min-width: 0; }
+    .reply-heading { margin: .04rem 0 .35rem; font-size: .76rem; font-weight: 650; color: var(--muted); }
+    .reply-message { display: grid; gap: .2rem; width: fit-content; max-width: 100%; padding: .55rem .75rem; border-radius: .3rem .9rem .9rem .9rem; background: #f0eef4; }
+    .excerpt-label { margin: 0; color: var(--muted); font-size: .69rem; font-weight: 620; }
+    .notice { margin-top: .5rem; font-size: .75rem; color: var(--muted); }
+    .sources { margin-top: .6rem; }
+    .sources summary { width: fit-content; cursor: pointer; color: var(--accent); font-size: .8rem; font-weight: 620; }
+    .source-list { list-style: none; margin: .65rem 0 0; padding: 0; }
+    .source-card { border: 1px solid var(--line); background: #fff; border-radius: .75rem; padding: .65rem .7rem; margin-top: .5rem; }
+    .source-card h3 { margin: 0; overflow-wrap: anywhere; font-size: .78rem; font-weight: 650; }
+    .source-card .message-text { margin-top: .3rem; font-size: .79rem; line-height: 1.5; }
+    .rating { color: #7546b8; letter-spacing: .06em; white-space: nowrap; font-size: .82rem; }
+    .show-sources { display: inline-flex; align-items: center; gap: .3rem; margin: .5rem 0 0; padding: .13rem 0; color: var(--accent); border: 0; background: none; font-size: .8rem; font-weight: 650; }
+    .show-sources:hover { text-decoration: underline; }
+    .inspector { display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--panel); }
+    .inspector-header { margin: 0; font-size: .84rem; font-weight: 650; }
+    .inspector-scroll { min-height: 0; overflow-y: auto; padding: .9rem; }
+    .inspector-card { padding: .65rem .7rem; background: var(--lavender); color: #51337e; border-radius: .65rem; }
+    .inspector-card p { margin: 0; }
+    .inspector-card strong { display: block; font-size: .72rem; }
+    .inspector-card .message-text { margin-top: .25rem; font-size: .79rem; }
+    .composer-wrap { padding-block: .3rem max(.65rem, env(safe-area-inset-bottom)); }
+    .composer {
+      padding: .5rem .6rem .45rem; border: 1px solid #dedbe6; border-radius: 1rem; background: #fff;
+      box-shadow: 0 4px 13px #35264f0b;
+    }
+    .composer:focus-within { border-color: #9b78d3; }
+    .question {
+      width: 100%; display: block; min-height: 2.55rem; max-height: 8rem; resize: none; field-sizing: content;
+      border: 0; background: transparent; padding: .28rem .45rem .48rem; outline: none; color: var(--ink);
+    }
+    .question::placeholder { color: var(--muted); }
+    .attachment { display: flex; align-items: center; gap: .35rem; padding: .2rem .4rem; border-radius: .6rem; cursor: pointer; color: #5b427e; }
+    .attachment:hover { background: var(--lavender); }
+    .file-input:focus-visible + .attachment { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .file-input:disabled + .attachment { opacity: .48; cursor: default; }
+    .file-selection { display: flex; align-items: center; gap: .65rem; padding: .25rem .45rem .5rem; font-size: .78rem; }
+    .file-selection button { flex: none; color: var(--accent); background: transparent; border: 0; text-decoration: underline; }
+    .file-selection p { margin: 0; overflow-wrap: anywhere; min-width: 0; }
+    .send { display: grid; place-items: center; width: 2rem; height: 2rem; border: 0; border-radius: .68rem; color: #fff; background: #292333; font-weight: 740; }
+    .send:hover:enabled { background: var(--accent); }
+    .footnote { margin: .45rem 0 0; color: var(--muted); text-align: center; font-size: .69rem; }
+    @media (min-width: 821px) { .sources { display: none; } }
+    @media (max-width: 820px) {
+      .shell { grid-template-columns: clamp(10.5rem, 23vw, 14rem) minmax(0, 1fr); }
+      .inspector, .show-sources { display: none; }
+    }
+    @media (max-width: 580px) {
+      .shell { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { display: none; }
+      .topbar .mobile-action { display: block; }
+      .chat-width { width: calc(100% - 1.5rem); }
+      .transcript { padding-top: 1.1rem; }
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="shell">
+    <aside class="sidebar flex flex-col" aria-label="Chat navigation">
+      <div class="brand flex items-center gap-2.5 text-lg font-semibold">
+        <span class="mark" aria-hidden="true"><i></i></span>
+        <span>Library Guide</span>
+      </div>
+      <button type="button" class="action mt-6 text-sm font-medium" data-new-chat>
+        <span aria-hidden="true" class="text-base leading-none">+</span> New chat
+      </button>
+      <nav id="thread-list" class="thread-list" aria-label="Questions in this chat" hidden>
+        <h2 class="muted px-3 pb-1 text-xs font-medium">This chat</h2>
+        <div id="thread-links"></div>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="/docs" class="side-link text-sm">API documentation <span aria-hidden="true">↗</span></a>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar flex items-center justify-between gap-3">
+        <div class="topbar-title">
+          <button type="button" class="action mobile-action px-2 text-sm" data-new-chat aria-label="New chat" title="New chat">＋</button>
+          <span class="mobile-brand truncate text-sm"><span class="mark" aria-hidden="true"><i></i></span> Document chat</span>
+        </div>
+        <span class="scope flex items-center gap-2 text-xs">
+          <span class="scope-dot" aria-hidden="true">●</span>
+          <span id="scope" class="truncate">Library guide</span>
+        </span>
+      </header>
+
+      <div id="scroll" class="scroll">
+        <section id="welcome" class="welcome chat-width">
+          <div class="hero">
+            <span class="mark hero-mark" aria-hidden="true"><i></i></span>
+            <h1>What would you like to find?</h1>
+            <p class="muted">Ask about the library guide or attach your own text files.</p>
+            <div id="sample-questions" class="prompts" aria-label="Sample questions">
+              <button type="button" class="prompt text-sm" data-question="How many times can I renew a book?"><span class="prompt-icon" aria-hidden="true">↗</span> Book renewals</button>
+              <button type="button" class="prompt text-sm" data-question="How far in advance can I reserve a study room?"><span class="prompt-icon" aria-hidden="true">↗</span> Study rooms</button>
+              <button type="button" class="prompt text-sm" data-question="How much does color printing cost?"><span class="prompt-icon" aria-hidden="true">↗</span> Printing costs</button>
+            </div>
+          </div>
+        </section>
+        <section id="transcript" class="chat-width transcript leading-relaxed" role="log" aria-label="Chat messages" hidden></section>
+        <p id="local-file" class="chat-width muted py-8" hidden>
+          Start FastAPI, then <a href="http://127.0.0.1:8000/" class="underline">open the Library Guide in your browser</a>.
+        </p>
+      </div>
+
+      <div id="composer-wrap" class="composer-wrap chat-width">
+        <form id="ask" class="composer">
+          <div id="file-selection" class="file-selection" hidden>
+            <p id="selected-files" class="muted"></p>
+            <button id="clear-files" type="button">Clear files</button>
+          </div>
+          <label for="question" class="sr-only">Your question</label>
+          <textarea id="question" name="question" class="question" rows="1" required maxlength="500" placeholder="Ask a question"></textarea>
+          <div class="composer-actions">
+            <div>
+              <input id="files" name="files" class="sr-only file-input" type="file" multiple accept=".txt" aria-describedby="file-hint">
+              <label for="files" class="attachment text-sm"><span aria-hidden="true" class="text-base">＋</span> Attach files</label>
+              <span id="file-hint" class="sr-only">Up to five UTF-8 text files, 64 KiB each.</span>
+            </div>
+            <button id="submit" type="submit" class="send" aria-label="Send message" title="Send message">↑</button>
+          </div>
+        </form>
+        <p class="footnote">Each question searches the current files or the sample guide.</p>
+      </div>
+    </main>
+    <aside id="inspector" class="inspector" aria-labelledby="inspector-title">
+      <h2 id="inspector-title" class="inspector-header">Sources</h2>
+      <div id="inspector-content" class="inspector-scroll">
+        <p class="muted text-sm">Ask a question to see the matching passages here.</p>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const form = document.getElementById("ask");
+    const question = document.getElementById("question");
+    const files = document.getElementById("files");
+    const submit = document.getElementById("submit");
+    const clearFiles = document.getElementById("clear-files");
+    const selectedFiles = document.getElementById("selected-files");
+    const fileSelection = document.getElementById("file-selection");
+    const sampleQuestions = document.getElementById("sample-questions");
+    const scope = document.getElementById("scope");
+    const welcome = document.getElementById("welcome");
+    const transcript = document.getElementById("transcript");
+    const scroll = document.getElementById("scroll");
+    const threadList = document.getElementById("thread-list");
+    const threadLinks = document.getElementById("thread-links");
+    const inspector = document.getElementById("inspector");
+    const inspectorContent = document.getElementById("inspector-content");
+    const newChatButtons = document.querySelectorAll("[data-new-chat]");
+    const openedFromFile = window.location.protocol === "file:";
+
+    if (openedFromFile) {
+      welcome.hidden = true;
+      inspector.hidden = true;
+      document.getElementById("composer-wrap").hidden = true;
+      document.getElementById("local-file").hidden = false;
+      newChatButtons.forEach((button) => { button.disabled = true; });
+    }
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function updateFileSelection() {
+      const names = Array.from(files.files, (file) => file.name);
+      const hasFiles = names.length > 0;
+      fileSelection.hidden = !hasFiles;
+      selectedFiles.textContent = names.join(", ");
+      sampleQuestions.hidden = hasFiles;
+      scope.textContent = hasFiles ? names.length + (names.length === 1 ? " file selected" : " files selected") : "Library guide";
+    }
+
+    function showTurnSources(entry) {
+      for (const button of threadLinks.children) {
+        if (button === entry.jump) {
+          button.setAttribute("aria-current", "true");
+        } else {
+          button.removeAttribute("aria-current");
+        }
+      }
+      const card = element("div", "inspector-card");
+      card.append(element("strong", "", "Question"), element("p", "message-text", entry.value));
+      inspectorContent.replaceChildren(card);
+      if (entry.sources.length) {
+        inspectorContent.append(
+          element("p", "notice", "Stars show how many search terms each passage matched."),
+          buildSourceList(entry.sources),
+        );
+      } else {
+        inspectorContent.append(element("p", "notice", entry.sourceStatus));
+      }
+    }
+
+    function addTurn(value, pending) {
+      const turn = element("article", "turn");
+      const user = element("div", "user-note");
+      user.append(element("span", "sr-only", "You: "), element("p", "message-text", value));
+      const reply = element("div", "reply");
+      const mark = element("span", "mark");
+      mark.setAttribute("aria-hidden", "true");
+      mark.append(element("i", ""));
+      const body = element("div", "reply-body");
+      const bubble = element("div", "reply-message");
+      const message = element("p", "message-text", pending);
+      bubble.append(message);
+      body.append(element("h2", "reply-heading", "Library Guide"), bubble);
+      reply.append(mark, body);
+      turn.append(user, reply);
+      transcript.append(turn);
+      welcome.hidden = true;
+      transcript.hidden = false;
+
+      const jump = element("button", "side-link text-sm");
+      jump.type = "button";
+      const dot = element("span", "thread-dot");
+      dot.setAttribute("aria-hidden", "true");
+      jump.append(dot, element("span", "thread-name", value));
+      const entry = { turn, jump, value, body, bubble, message, sources: [], sourceStatus: pending };
+      jump.addEventListener("click", () => {
+        turn.scrollIntoView({ block: "start" });
+        showTurnSources(entry);
+      });
+      threadLinks.append(jump);
+      threadList.hidden = false;
+      showTurnSources(entry);
+      return entry;
+    }
+
+    function buildSourceList(sources) {
+      const list = element("ul", "source-list");
+      for (const source of sources) {
+        const item = element("li", "source-card");
+        const header = element("div", "flex flex-wrap justify-between gap-x-3 gap-y-1");
+        const rating = element("span", "rating text-sm", "★".repeat(source.stars) + "☆".repeat(5 - source.stars));
+        rating.setAttribute("role", "img");
+        rating.setAttribute("aria-label", "Keyword relevance " + source.stars + " out of 5");
+        header.append(element("h3", "font-medium", source.filename + " · " + source.section), rating);
+        item.append(header, element("p", "message-text muted mt-1 text-sm", source.excerpt));
+        list.append(item);
+      }
+      return list;
+    }
+
+    function addSourceControls(entry) {
+      const label = entry.sources.length === 1 ? "1 source" : entry.sources.length + " sources";
+      const button = element("button", "show-sources", "View " + label);
+      button.type = "button";
+      button.setAttribute("aria-controls", "inspector-content");
+      button.addEventListener("click", () => showTurnSources(entry));
+      const details = element("details", "sources");
+      details.append(
+        element("summary", "", label),
+        element("p", "notice", "Stars show how many search terms each passage matched."),
+        buildSourceList(entry.sources),
+      );
+      entry.body.append(button, details);
+    }
+
+    function setPending(pending) {
+      submit.disabled = pending;
+      files.disabled = pending;
+      clearFiles.disabled = pending;
+      newChatButtons.forEach((button) => { button.disabled = pending; });
+    }
+
+    files.addEventListener("change", updateFileSelection);
+    clearFiles.addEventListener("click", () => {
+      files.value = "";
+      updateFileSelection();
+      question.focus();
+    });
+
+    newChatButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        form.reset();
+        transcript.replaceChildren();
+        threadLinks.replaceChildren();
+        inspectorContent.replaceChildren(
+          element("p", "muted text-sm", "Ask a question to see the matching passages here."),
+        );
+        transcript.hidden = true;
+        threadList.hidden = true;
+        welcome.hidden = false;
+        updateFileSelection();
+        question.focus();
+      });
+    });
+
+    document.querySelectorAll("[data-question]").forEach((button) => {
+      button.addEventListener("click", () => {
+        question.value = button.dataset.question;
+        form.requestSubmit();
+      });
+    });
+
+    question.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        if (!submit.disabled) form.requestSubmit();
+      }
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const value = question.value.trim();
+      if (openedFromFile || submit.disabled || !value) return;
+
+      const hasFiles = files.files.length > 0;
+      const endpoint = hasFiles ? "/api/ask/files" : "/api/ask";
+      const body = hasFiles ? new FormData(form) : JSON.stringify({ question: value });
+      const headers = hasFiles ? {} : { "Content-Type": "application/json" };
+      if (hasFiles) body.set("question", value);
+
+      question.value = "";
+      setPending(true);
+      const entry = addTurn(value, hasFiles ? "Searching your files…" : "Searching the library guide…");
+      const { turn, body: replyBody, bubble, message } = entry;
+      scroll.scrollTop = scroll.scrollHeight;
+      try {
+        const response = await fetch(endpoint, { method: "POST", headers, body });
+        const data = await response.json();
+        if (!response.ok) {
+          message.textContent = typeof data.detail === "string"
+            ? data.detail
+            : "Check your question and selected files, then try again.";
+          return;
+        }
+        if (data.mode === "no_match") {
+          message.textContent = hasFiles ? "No matching passages in your files." : "No matching passages in the library guide.";
+          return;
+        }
+        if (data.answer) {
+          message.textContent = data.answer;
+        } else {
+          message.textContent = data.sources[0].excerpt;
+          bubble.prepend(element("p", "excerpt-label", "Closest passage"));
+        }
+        entry.sources = data.sources;
+        addSourceControls(entry);
+        if (data.notice) replyBody.append(element("p", "notice", data.notice));
+      } catch {
+        message.textContent = "The request failed. Check that FastAPI is running and try again.";
+      } finally {
+        entry.sourceStatus = message.textContent;
+        if (entry.jump.hasAttribute("aria-current")) showTurnSources(entry);
+        setPending(false);
+        if (turn.getBoundingClientRect().top < scroll.getBoundingClientRect().bottom) {
+          turn.scrollIntoView({ block: "nearest" });
+        }
+      }
+    });
+  </script>
+</body>
+</html>
