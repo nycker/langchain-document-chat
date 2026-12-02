@@ -6,6 +6,19 @@ FastAPI serves a plain HTML page styled with Tailwind Play CDN. LangChain's BM25
 
 ## Run locally
 
+### Run with Docker
+
+From this directory:
+
+```powershell
+docker build -t langchain-document-chat .
+docker run --rm -p 127.0.0.1:8002:8000 langchain-document-chat
+```
+
+Open [the Docker demo](http://127.0.0.1:8002/). The first build downloads the Python base image and dependencies. The container runs BM25 keyword retrieval without Ollama or model downloads. The browser loads Tailwind styles from the CDN.
+
+### Run with Python
+
 From this directory in PowerShell with Python 3.10 or newer:
 
 ```powershell
@@ -31,6 +44,16 @@ $env:OLLAMA_MODEL = "qwen2.5:1.5b"
 ```
 
 Use any locally available chat model tag for `OLLAMA_MODEL`. Set `OLLAMA_BASE_URL` if your Ollama server uses a different address. With no model configured, the app returns the passages directly.
+
+### Use host Ollama from Docker Desktop
+
+With Ollama running on the host and a model already downloaded, pass its model tag and host address to the container:
+
+```powershell
+docker run --rm -p 127.0.0.1:8002:8000 -e OLLAMA_MODEL=qwen2.5:1.5b -e OLLAMA_BASE_URL=http://host.docker.internal:11434 langchain-document-chat
+```
+
+Docker Desktop uses `host.docker.internal` to reach services on the host. Set `OLLAMA_BASE_URL` to the reachable Ollama URL if you use a different setup. [Docker Desktop networking](https://docs.docker.com/desktop/features/networking/)
 
 ## Request flow
 
